@@ -1,6 +1,6 @@
 {
   "name": "dsh-reasoning-glow",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "description": "Codex-style glowing reasoning-effort slider for the DeepSeek Harness composer",
   "keywords": [
     "dsh",
@@ -27,7 +27,13 @@
     "icon.svg"
   ],
   "scripts": {
-    "test": "node test/smoke.mjs"
+    "test": "node test/smoke.mjs",
+    "test:browser": "node test/browser.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   },
   "repository": {
     "type": "git",

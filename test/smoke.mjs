@@ -136,6 +136,7 @@ const hasClass = (node, token) => node.classNames.some((name) => name.split(" ")
 function collect(element) {
 	const texts = [];
 	const classNames = [];
+	const canvases = [];
 	let sliderProps = null;
 	const rows = [];
 	let depth = 0;
@@ -146,6 +147,7 @@ function collect(element) {
 		if (++depth > 800) throw new Error("render tree too deep");
 		const { type, props, children } = node;
 		if (props && typeof props.className === "string") classNames.push(props.className);
+		if (type === "canvas") canvases.push(props);
 		if (props && Array.isArray(props.efforts) && typeof props.onCommit === "function") sliderProps = props;
 		if (props && props.role === "menuitemradio" && typeof props.onClick === "function") rows.push(props);
 		const kids = children.length > 0 ? children : props.children;
@@ -158,7 +160,7 @@ function collect(element) {
 		walk(kids); // fragments / portals (fake React has no Fragment symbol)
 	};
 	walk(element);
-	return { texts, classNames, sliderProps, rows };
+	return { texts, classNames, sliderProps, rows, canvases };
 }
 
 /* --- run the client module ----------------------------------------------- */
@@ -224,7 +226,12 @@ forceOpen = false;
 check("top level title", top.texts.join("|").includes("Max"));
 check("top level gradient fill", hasClass(top, "rg-fill-max"));
 check("top level gradient title", hasClass(top, "rg-title-max"));
-check("top level sparkles", top.classNames.filter((name) => name === "rg-spark").length === 18);
+check("one decorative swarm canvas at Max", top.canvases.length === 1 &&
+	top.canvases[0].className === "rg-sparks" && String(top.canvases[0]["aria-hidden"]) === "true");
+check("no idle canvas at ordinary levels", opened.canvases.length === 0);
+check("ordinary levels keep one tick per effort", opened.classNames.filter((s) => s.split(" ").includes("rg-tick")).length === 3);
+check("Max has no fixed ticks", !hasClass(top, "rg-tick"));
+check("the effort is shown once in the panel", top.texts.filter((label) => label === "Max").length === 2);
 check("top level trigger glow", hasClass(top, "rg-effort-max"));
 
 /* --- drive the slider commit --------------------------------------------- */

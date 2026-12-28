@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>推理光轨 · DSH</title>
+<style>
+	/* Reproduce the global rounding applied in DSH, including to the thumb. */
+	* { box-sizing: border-box; corner-shape: superellipse(1.5); }
+	body {
+		--dsw-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+		--dsw-alias-bg-base: #fff; --dsw-alias-bg-overlay: #e9ecf2;
+		--dsw-alias-label-primary: #0f1115; --dsw-alias-label-secondary: #61666b;
+		background: #f4f5f9; color: var(--dsw-alias-label-primary);
+		font: 14px var(--dsw-font-family); margin: 0;
+	}
+	body[data-ds-dark-theme] {
+		--dsw-alias-bg-base: #151517; --dsw-alias-bg-overlay: #61666b;
+		--dsw-alias-label-primary: #f9fafb; --dsw-alias-label-secondary: #cfd3d6;
+		--dsw-alias-state-error-primary: #ff8b8b;
+		color-scheme: dark; background: #17181b;
+	}
+	header { display: flex; align-items: center; gap: 8px; padding: 16px; }
+	header strong { margin-right: auto; font-weight: 600; }
+	header button {
+		color: var(--dsw-alias-label-secondary); background: transparent; cursor: pointer;
+		border: 1px solid color-mix(in srgb, currentColor 24%, transparent); border-radius: 9px;
+		font: inherit; padding: 5px 11px;
+	}
+	header button:hover { color: var(--dsw-alias-label-primary); }
+	main { position: absolute; width: min(244px, 100vw - 24px); left: 50%; transform: translateX(-50%); top: min(calc(50% + 64px), 100% - 48px); }
+	#host { display: flex; align-items: center; }
+	footer { position: fixed; left: 15px; right: 15px; bottom: 24px; color: var(--dsw-alias-label-secondary); text-align: center; font-size: 13px; }
+	@media (max-height: 360px) { footer { display: none; } }
+</style>
+<body data-ds-dark-theme>
+<header>
+	<strong id="brand">推理光轨</strong>
+	<button id="locale">English</button>
+	<button id="theme">浅色</button>
+</header>
+<main><div id="host"></div></main>
+<footer>拖动或轻点滑轨即可预览，不会修改 DSH 会话。</footer>
+<script src="../node_modules/react/umd/react.production.min.js"></script>
+<script src="../node_modules/react-dom/umd/react-dom.production.min.js"></script>
+<script>
+	window.__ModuleLoader__ = { load: ({ factory }) => {
+		window.plugin = factory((id) => ({ react: React, "react-dom": ReactDOM })[id]);
+	} };
+</script>
+<script src="../client.js"></script>
+<script>
+	// A local directory and a real plugin component. No account or network calls.
+	let language = "zh";
+	const listeners = new Set();
+	const notify = () => listeners.forEach((callback) => callback());
+	const subscribe = (callback) => {
+		listeners.add(callback);
+		return () => listeners.delete(callback);
+	};
+	function groupsFor(lang) {
+		const levels = [
+			{ id: "low", name: lang === "zh" ? "低" : "Low" },
+			{ id: "high", name: lang === "zh" ? "高" : "High" },
+			{ id: "max", name: "Max" }
+		];
+		const reasoning = { defaultEffort: "high", efforts: levels };
+		return [{
+			id: "deepseek-account", name: "DeepSeek Account",
+			models: [
+				{ id: "flash", name: "DeepSeek-V4.1-Flash", reasoning },
+				{ id: "pro", name: "DeepSeek-V4.1-Pro", reasoning }
+			]
+		}, {
+			id: "demo", name: lang === "zh" ? "示例模型" : "Examples",
+			models: [
+				{ id: "four", name: lang === "zh" ? "四档推理" : "Four levels",
+					reasoning: { defaultEffort: "mid", efforts: [levels[0], { id: "mid", name: lang === "zh" ? "中" : "Medium" }, ...levels.slice(1)] } },
+				{ id: "single", name: lang === "zh" ? "固定档位" : "Fixed effort",
+					reasoning: { defaultEffort: "high", efforts: [levels[1]] } },
+				{ id: "chat", name: lang === "zh" ? "普通对话" : "Chat" }
+			]
+		}];
+	}
+	let snapshot = {
+		status: "ready", groups: groupsFor(language), pending: null, error: null, failures: [],
+		current: { provider: "deepseek-account", model: "flash", reasoningEffort: "max" }
+	};
+	const update = (change) => { snapshot = { ...snapshot, ...change }; notify(); };
+	const directory = {
+		store: { getSnapshot: () => snapshot, subscribe },
+		load: async () => {},
+		select: async (current) => { update({ current }); return { ok: true }; }
+	};
+	const ctx = {
+		effect: (fn) => fn(),
+		inject: (_, fn) => fn(ctx),
+		modelDirectories: { directoryFor: () => directory },
+		sessions: { subagentAddress: () => undefined },
+		locale: { getLocale: () => ({ id: language }), subscribe, register: () => () => {} },
+		slots: {
+			inject: (_, fn) => fn(),
+			register: (options, Component) => {
+				const root = ReactDOM.createRoot(document.getElementById("host"));
+				ReactDOM.flushSync(() => root.render(React.createElement(Component, options.inject("preview"))));
+			}
+		}
+	};
+	plugin.apply(ctx);
+	const openPanel = () => {
+		if (!document.querySelector(".rg-card")) document.querySelector(".rg-trigger").dispatchEvent(
+			new MouseEvent("click", { bubbles: true, detail: 1 })
+		);
+	};
+	const theme = document.getElementById("theme");
+	const locale = document.getElementById("locale");
+	const refresh = () => {
+		const dark = document.body.hasAttribute("data-ds-dark-theme");
+		const zh = language === "zh";
+		document.documentElement.lang = zh ? "zh-CN" : "en";
+		document.getElementById("brand").textContent = zh ? "推理光轨" : "Reasoning Glow";
+		theme.textContent = zh ? (dark ? "浅色" : "深色") : (dark ? "Light" : "Dark");
+		locale.textContent = zh ? "English" : "中文";
+		document.querySelector("footer").textContent = zh
+			? "拖动或轻点滑轨即可预览，不会修改 DSH 会话。"
+			: "Drag the slider or tap the track. This preview does not change your DSH session.";
+		openPanel();
+	};
+	theme.onclick = () => { document.body.toggleAttribute("data-ds-dark-theme"); refresh(); };
+	locale.onclick = () => {
+		language = language === "zh" ? "en" : "zh";
+		update({ groups: groupsFor(language) });
+		refresh();
+	};
+	openPanel();
+</script>
+</body>
+</html>

@@ -1,84 +1,73 @@
-# dsh-reasoning-glow
+# 推理光轨 · dsh-reasoning-glow
 
 [![npm version](https://img.shields.io/npm/v/dsh-reasoning-glow.svg)](https://www.npmjs.com/package/dsh-reasoning-glow)
 [![license](https://img.shields.io/npm/l/dsh-reasoning-glow.svg)](LICENSE)
 
-把 DeepSeek Harness（DSH）输入框里的模型选择器，换成一条 **Codex 风格**的发光推理强度滑块。
+在 DeepSeek Harness（DSH）的输入框里，用一条滑轨调整推理强度。拖动时预览，松手后提交。点档位下方的模型名，可以切换模型。
 
-A **Codex-style**, glowing reasoning-effort slider for the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) composer: drag the pill, the effort changes, and the top level lights up with drifting motes.
+A compact, Codex-style reasoning slider for the DeepSeek Harness composer. Drag to preview a level, release to apply it, or select the model name to switch models.
 
-![dsh-codexstyle-slide](https://raw.githubusercontent.com/WH-kt/dsh-codexstyle-slide/main/docs/screenshot.webp)
+<img src="docs/screenshot.webp" width="604" alt="深色主题的 Max 档与浅色主题的 High 档">
 
-## Codex 风格 / Codex-style
+[查看拖动和回弹动图](docs/motion.webp)
 
-这个面板参考了 Codex 系推理强度选择器的视觉语言：
+## 操作 / Controls
 
-- **档位名是主角**：居中的粗体档位名（如 `高` / `Max`），最高档用渐变字呈现
-- **模型名是配角**：紧挨其下的小号灰字 + `›`，点开才是模型列表
-- **一条粗胶囊轨道**：大号圆形白色拖钮，刻度点沿轨道排布，拖动即时预览
-- **最高档才有的流光**：蓝紫渐变铺满轨道，细碎粒子缓慢上浮、明暗呼吸
-
-和 DSH 的既有交互做了保留：拖动松手才写入会话、模型列表仍可从模型名进入、`↺` 一键回到服务商默认档位。
-
-## 特性 / Features
-
-- **胶囊轨道 + 圆形拖钮**：拖动、点击轨道、`←` `→` `↑` `↓` `Home` `End` 都能切换档位，松手才真正提交
-- **最高档特效**：轨道切换为蓝紫渐变，18 颗白色粒子各自上浮、摆动、明暗呼吸
-- **档位标题实时跟随**：拖动过程中标题立即切换到对应档位名
-- **↺ 恢复默认**：一键回到该模型服务商提供的默认档位
-- **模型列表仍在**：点模型名展开分组模型列表，换模型后自动带回当前档位
-- 深浅色主题自动适配；中英文界面；`prefers-reduced-motion` 时粒子静止
-- 单文件浏览器端代码，无构建步骤，无第三方依赖
+- 拖动白色滑块，标题随档位变化。松手后滑块吸附到最近的档位，取消拖动或窗口失焦时保留原档位。
+- 轻点轨道或用方向键逐档切换。用 `Home` 和 `End` 跳到两端。
+- 当前档位与服务商默认值不同时，点右上角的复位按钮即可恢复默认。
+- 点模型名打开分组列表。可用上下键浏览、回车选择、`Esc` 返回。换模型时优先保留新模型支持的当前档位。
+- 只有滑到最高档时，固定刻度才会隐藏。两股细小光点交错流动，鼠标划过时会向指针轻轻聚拢，停下后自然散开。启用系统的“减少动态效果”后，滑块直接定位，光点静止。
 
 ## 安装 / Install
 
-### 通过 npm
+**GitHub v0.1.4** · [下载源码 ZIP](https://github.com/WH-kt/dsh-codexstyle-slide/archive/refs/tags/v0.1.4.zip)，解压后在 DSH 桌面端插件管理器中选择包含 `package.json` 的目录。无需构建或安装开发依赖。
+
+也可以在解压目录的上一级执行以下命令。
+
+```sh
+dsh plugin --profile desktop add ./dsh-codexstyle-slide-0.1.4
+```
+
+**npm** · 以下命令安装 npm 上已发布的版本，可能与 GitHub 版本不同。
 
 ```sh
 dsh plugin add dsh-reasoning-glow
-# 若你的 CLI 要求显式 profile：dsh plugin --profile desktop add dsh-reasoning-glow
+# 指定桌面端配置
+dsh plugin --profile desktop add dsh-reasoning-glow
 ```
 
-也可以在 DSH 的插件管理器里按包名搜索安装。
+安装或更新后保存草稿并刷新 DSH 窗口。
 
-### 从源码
+## 实现 / Implementation
 
-```sh
-git clone https://github.com/WH-kt/dsh-codexstyle-slide.git
-dsh plugin add ./dsh-codexstyle-slide
-```
-
-或者：DSH 桌面端 → 设置 → 插件 → 用插件管理器安装这个本地目录。
-
-安装后插件作为 profile 层生效，**刷新页面**即可看到新的滑块。
-
-## 兼容性 / Compatibility
-
-- DSH `0.2.1-rc.2`（Web 与桌面端），Node.js `>=22`
-- 通过 `conversation.input.model` 槽位（`priority: -1`）接管模型选择器
-- 依赖 Client 服务：`slots`、`modelDirectories`、`sessions`、`locale`、`remote`、`remote.session`
-- 模型目录通过槽位的 `inject(sessionId)` 获取，不做任何模型或认证上的假设
+- 浏览器端位于 `client.js`，由 DSH 提供 React。无需构建，无第三方运行时依赖。
+- 通过 `conversation.input.model` 槽位（`priority: -1`）接管模型选择器。依赖 `slots`、`modelDirectories`、`sessions`、`locale`、`remote` 和 `remote.session`。
+- 档位和名称来自当前会话的模型目录，界面支持中文和英文。
+- 常规面板为 244 × 96 CSS 像素，窄窗口下会收缩。轨道高 24 像素，滑块高 20 像素，静止时内缩 2 像素。两端弧线参考 [Apple 的同心圆角设计](https://developer.apple.com/documentation/swiftui/edge/corner/style/concentric)。
+- 跨过档位才更新 React 预览。模型按钮按最宽的档位文字预留空间，切换时弹窗保持原位。
+- 最高档用一张小画布绘制粒子。窗口隐藏时暂停绘制，离开最高档或关闭面板时释放画布和动画。
 
 ## 开发 / Development
 
+使用 Node.js 22 或更新版本。基础测试无需安装依赖。
+
 ```sh
-npm test        # test/smoke.mjs：32 项运行时契约 + 渲染检查，不需要浏览器
+npm test
 ```
 
-```
-.
-├── client.js            # 浏览器端：UI、样式、槽位注册（无构建）
-├── index.js             # Host 端空实现，让加载器看到这个插件
-├── cordis.patch.yml     # bundle 层：把插件插入 profile
-├── locale/{zh,en}.json  # 插件管理器中显示的标题/描述
-├── icon.svg             # 插件图标
-└── test/smoke.mjs       # 无浏览器冒烟测试
+浏览器测试需要本机已安装 Chrome，也可将环境变量 `BROWSER_CHANNEL` 设置为 `msedge`。以下命令会安装仅供开发使用的 React、React DOM 和 Playwright Core。
+
+```sh
+npm install --no-package-lock
+npm run test:browser
 ```
 
-`test/smoke.mjs` 会用假的 `window.__ModuleLoader__`、React 和 Cordis 上下文加载真实
-`client.js`，验证注入清单、槽位注册契约、`load/select` 通路、滑块提交、模型列表渲染
-以及最高档的渐变/粒子分支。
+打开 [test/preview.html](test/preview.html) 可在本地试用真实的插件组件。预览页使用模拟模型目录，切换档位不会写入 DSH。
 
-## 许可 / License
+- `test/smoke.mjs` 检查加载、槽位注册、模型选择和渲染。
+- `test/browser.mjs` 模拟 DSH 的全局圆角和靠右布局，检查轨道边距、弹窗位置、拖动与取消、弹性吸附、触控、键盘、模型切换、长名称和窄窗口。它也会读取画布像素，验证动画播放、停止和减少动态效果。
+
+## License
 
 [MIT](LICENSE)
